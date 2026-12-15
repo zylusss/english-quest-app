@@ -1,0 +1,1289 @@
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'engquest_v1_state';
+
+  // ==================== PLACEMENT TEST DATA (5 ข้อ: ง่าย -> ยาก) ====================
+  const PLACEMENT_QUESTIONS = [
+    {
+      levelLabel: 'ระดับ 1: ง่ายมาก (ทักทาย)',
+      question: 'เมื่อพบเพื่อนใหม่ในตอนเช้า ควรพูดทักทายว่าอย่างไร?',
+      sub: 'เลือกคำทักทายภาษาอังกฤษที่ถูกต้อง',
+      options: ['Good morning!', 'Good night!', 'See you yesterday!', 'Thank you very much!'],
+      correctIndex: 0,
+      explanation: '"Good morning!" แปลว่า สวัสดีตอนเช้า ส่วน "Good night!" ใช้บอกราตรีสวัสดิ์ก่อนนอน'
+    },
+    {
+      levelLabel: 'ระดับ 2: ง่าย (สรรพนามและกริยา)',
+      question: 'ข้อใดเติมคำในช่องว่างได้ถูกต้อง: "She ____ a teacher."',
+      sub: 'เลือก Verb to be ที่ใช้กับประธานเอกพจน์ "She"',
+      options: ['am', 'are', 'is', 'be'],
+      correctIndex: 2,
+      explanation: 'ประธานเอกพจน์ (He, She, It) ใช้คู่กับ "is" เสมอ -> She is a teacher.'
+    },
+    {
+      levelLabel: 'ระดับ 3: ปานกลาง (คำบุพบทบอกเวลา)',
+      question: 'เติมคำให้สมบูรณ์: "I usually wake up ____ 7:00 AM."',
+      sub: 'เลือก Preposition ที่ใช้บอกเวลาเฉพาะเจาะจง',
+      options: ['in', 'on', 'at', 'by'],
+      correctIndex: 2,
+      explanation: 'ใช้ "at" กับเวลาที่ระบุเป็นนาฬิกา (เช่น at 7:00 AM, at noon)'
+    },
+    {
+      levelLabel: 'ระดับ 4: ค่อนข้างยาก (อดีตกาล Past Tense)',
+      question: 'ถ้าต้องการบอกว่า "เมื่อวานฉันไปตลาด" ข้อใดถูกต้อง?',
+      sub: 'เลือกประโยค Past Simple Tense ที่ถูกต้อง',
+      options: [
+        'I go to the market yesterday.',
+        'I went to the market yesterday.',
+        'I going to the market yesterday.',
+        'I gone to the market yesterday.'
+      ],
+      correctIndex: 1,
+      explanation: 'มีคำว่า "yesterday" (เมื่อวาน) จึงต้องใช้กริยาช่อง 2 ของ go ซึ่งก็คือ "went"'
+    },
+    {
+      levelLabel: 'ระดับ 5: ท้าทาย (สำนวนและโครงสร้างประโยค)',
+      question: 'ประโยค "If it rains tomorrow, I ____ at home." ควรเติมคำใด?',
+      sub: 'First Conditional (เงื่อนไขที่เป็นไปได้ในอนาคต)',
+      options: ['stay', 'stayed', 'will stay', 'staying'],
+      correctIndex: 2,
+      explanation: 'โครงสร้าง If-Clause แบบที่ 1: If + Present Simple, S + will + V.inf -> "I will stay at home."'
+    }
+  ];
+
+  // ==================== CURRICULUM DATA: 3 UNITS x 3 LESSONS ====================
+  const UNITS = [
+    {
+      id: 'u1',
+      number: 1,
+      title: 'Unit 1: พื้นฐานการทักทายและชีวิตประจำวัน',
+      subtitle: 'เริ่มต้นปูพื้นฐานคำศัพท์และประโยคที่ใช้บ่อยที่สุด',
+      themeColor: 'emerald',
+      lessons: [
+        {
+          id: 'u1-l1',
+          title: 'คำทักทายและการแนะนำตัว',
+          desc: 'ทักทาย ถามสารทุกข์สุกดิบ และบอกชื่อตัวเอง',
+          icon: '👋',
+          xpReward: 50,
+          questions: [
+            {
+              type: 'choice',
+              promptTh: 'ถ้ามีคนถามว่า "How are you?" คุณควรตอบว่าอย่างไร?',
+              audioText: 'How are you?',
+              options: [
+                'I am fine, thank you.',
+                'My name is Somchai.',
+                'Good night.',
+                'It is ten baht.'
+              ],
+              correctIndex: 0,
+              explanation: '"How are you?" แปลว่า คุณสบายดีไหม คำตอบมาตรฐานคือ "I am fine, thank you." (ฉันสบายดี ขอบคุณ)'
+            },
+            {
+              type: 'builder',
+              promptTh: 'เรียงคำให้เป็นประโยค: "ยินดีที่ได้รู้จักคุณ"',
+              audioText: 'Nice to meet you',
+              words: ['meet', 'Nice', 'you', 'to'],
+              answer: ['Nice', 'to', 'meet', 'you'],
+              explanation: '"Nice to meet you." เป็นสำนวนสุภาพเมื่อเจอกันครั้งแรก'
+            },
+            {
+              type: 'choice',
+              promptTh: 'คำว่า "Excuse me" มักใช้ในสถานการณ์ใด?',
+              audioText: 'Excuse me',
+              options: [
+                'ใช้ขอโทษอย่างสุภาพเมื่อจะขอทางหรือถามคำถาม',
+                'ใช้บอกลาเพื่อนสนิท',
+                'ใช้ขอบคุณเมื่อได้รับของขวัญ',
+                'ใช้บอกว่าหิวข้าวมาก'
+              ],
+              correctIndex: 0,
+              explanation: '"Excuse me" ใช้พูดนำก่อนขอความช่วยเหลือ ขอทาง หรือขัดจังหวะอย่างสุภาพ'
+            }
+          ]
+        },
+        {
+          id: 'u1-l2',
+          title: 'สรรพนามและ Verb to be',
+          desc: 'การใช้ I, You, We, They, He, She กับ am/is/are',
+          icon: '👤',
+          xpReward: 50,
+          questions: [
+            {
+              type: 'choice',
+              promptTh: 'เลือกคำที่ถูกต้อง: "They ____ my friends."',
+              audioText: 'They are my friends.',
+              options: ['is', 'am', 'are', 'be'],
+              correctIndex: 2,
+              explanation: '"They" (พวกเขา) เป็นพหูพจน์ ใช้คู่กับ "are" เสมอ'
+            },
+            {
+              type: 'builder',
+              promptTh: 'เรียงประโยค: "ฉันเป็นนักเรียน"',
+              audioText: 'I am a student',
+              words: ['student', 'I', 'a', 'am'],
+              answer: ['I', 'am', 'a', 'student'],
+              explanation: 'I ใช้คู่กับ am และมีคำนำหน้านาม "a" หน้าคำนามนับได้เอกพจน์ student'
+            },
+            {
+              type: 'choice',
+              promptTh: 'ข้อใดใช้คำสรรพนามแทน "แมวของฉัน 1 ตัว" ได้ถูกต้อง?',
+              audioText: 'It is cute.',
+              options: ['He', 'They', 'It', 'We'],
+              correctIndex: 2,
+              explanation: 'ใช้ "It" แทนสัตว์ สิ่งของ หรือสถานที่ที่มี 1 สิ่ง'
+            }
+          ]
+        },
+        {
+          id: 'u1-l3',
+          title: 'กริยาพื้นฐานในชีวิตประจำวัน',
+          desc: 'คำกริยาที่ใช้บอกกิจกรรมประจำวัน เช่น กิน ดื่ม เดิน นอน',
+          icon: '🏃',
+          xpReward: 60,
+          questions: [
+            {
+              type: 'choice',
+              promptTh: 'ประโยค "I drink water every day." แปลว่าอะไร?',
+              audioText: 'I drink water every day.',
+              options: [
+                'ฉันดื่มน้ำทุกวัน',
+                'ฉันกินข้าวทุกวัน',
+                'ฉันวิ่งออกกำลังกายทุกวัน',
+                'ฉันอ่านหนังสือทุกวัน'
+              ],
+              correctIndex: 0,
+              explanation: 'drink = ดื่ม, water = น้ำ, every day = ทุกวัน'
+            },
+            {
+              type: 'builder',
+              promptTh: 'เรียงประโยค: "ฉันชอบกาแฟ"',
+              audioText: 'I like coffee',
+              words: ['coffee', 'like', 'I'],
+              answer: ['I', 'like', 'coffee'],
+              explanation: 'โครงสร้างประโยคบอกเล่า: ประธาน (I) + กริยา (like) + กรรม (coffee)'
+            },
+            {
+              type: 'choice',
+              promptTh: 'คำว่า "Read" หมายถึงการกระทำใด?',
+              audioText: 'Read a book',
+              options: ['เขียน', 'อ่าน', 'ฟัง', 'พูด'],
+              correctIndex: 1,
+              explanation: 'Read = อ่าน (เช่น Read a book = อ่านหนังสือ)'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'u2',
+      number: 2,
+      title: 'Unit 2: การสื่อสารในชีวิตจริง',
+      subtitle: 'ตัวเลข เวลา การถามทาง และการสั่งอาหารอย่างมั่นใจ',
+      themeColor: 'sky',
+      lessons: [
+        {
+          id: 'u2-l1',
+          title: 'ตัวเลข เวลา และวันในสัปดาห์',
+          desc: 'การถาม-ตอบเวลา และคำศัพท์เกี่ยวกับวัน',
+          icon: '⏰',
+          xpReward: 60,
+          questions: [
+            {
+              type: 'choice',
+              promptTh: 'ถ้าต้องการถามเวลาชาวต่างชาติ ควรถามว่าอย่างไร?',
+              audioText: 'What time is it?',
+              options: [
+                'What time is it?',
+                'How much is it?',
+                'Where are you from?',
+                'What color is it?'
+              ],
+              correctIndex: 0,
+              explanation: '"What time is it?" แปลว่า ตอนนี้กี่โมงแล้ว?'
+            },
+            {
+              type: 'choice',
+              promptTh: 'วันใดต่อไปนี้คือ "วันพุธ"?',
+              audioText: 'Wednesday',
+              options: ['Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+              correctIndex: 1,
+              explanation: 'Monday (จันทร์), Tuesday (อังคาร), Wednesday (พุธ), Thursday (พฤหัสฯ)'
+            },
+            {
+              type: 'builder',
+              promptTh: 'เรียงประโยค: "ตอนนี้เวลาแปดโมงเช้า"',
+              audioText: 'It is eight AM',
+              words: ['AM', 'is', 'It', 'eight'],
+              answer: ['It', 'is', 'eight', 'AM'],
+              explanation: 'AM ใช้บอกเวลาก่อนเที่ยง (00:00 - 11:59) ส่วน PM ใช้หลังเที่ยง'
+            }
+          ]
+        },
+        {
+          id: 'u2-l2',
+          title: 'การถามทางและสถานที่',
+          desc: 'คำศัพท์บอกทิศทางและสถานที่สำคัญในเมือง',
+          icon: '🧭',
+          xpReward: 65,
+          questions: [
+            {
+              type: 'choice',
+              promptTh: 'คำว่า "Turn left" หมายถึงทิศทางใด?',
+              audioText: 'Turn left',
+              options: ['ตรงไป', 'เลี้ยวขวา', 'เลี้ยวซ้าย', 'กลับรถ'],
+              correctIndex: 2,
+              explanation: 'Turn left = เลี้ยวซ้าย, Turn right = เลี้ยวขวา, Go straight = ตรงไป'
+            },
+            {
+              type: 'builder',
+              promptTh: 'เรียงประโยคถามทาง: "สถานีรถไฟอยู่ที่ไหน?"',
+              audioText: 'Where is the train station?',
+              words: ['station?', 'is', 'Where', 'train', 'the'],
+              answer: ['Where', 'is', 'the', 'train', 'station?'],
+              explanation: 'ใช้ "Where is + สถานที่?" เพื่อถามตำแหน่งที่ตั้งของสถานที่นั้นๆ'
+            },
+            {
+              type: 'choice',
+              promptTh: '"Hospital" คือสถานที่ใด?',
+              audioText: 'Hospital',
+              options: ['สนามบิน', 'โรงพยาบาล', 'ธนาคาร', 'โรงเรียน'],
+              correctIndex: 1,
+              explanation: 'Hospital = โรงพยาบาล, Airport = สนามบิน, Bank = ธนาคาร'
+            }
+          ]
+        },
+        {
+          id: 'u2-l3',
+          title: 'อาหารและการสั่งอาหาร',
+          desc: 'สั่งอาหาร เครื่องดื่ม และถามราคาที่ร้านอาหาร',
+          icon: '🍜',
+          xpReward: 70,
+          questions: [
+            {
+              type: 'choice',
+              promptTh: 'หากต้องการถามราคาสินค้าหรืออาหาร ต้องพูดว่าอย่างไร?',
+              audioText: 'How much is this?',
+              options: [
+                'How many are you?',
+                'How much is this?',
+                'What is your name?',
+                'Where is the menu?'
+              ],
+              correctIndex: 1,
+              explanation: '"How much is this?" ใช้ถามราคาของสิ่งของชิ้นนี้ว่าเท่าไหร่'
+            },
+            {
+              type: 'builder',
+              promptTh: 'เรียงประโยคสั่งอาหารอย่างสุภาพ: "ฉันขอเมนูหน่อยได้ไหม"',
+              audioText: 'Can I have the menu?',
+              words: ['menu?', 'I', 'the', 'Can', 'have'],
+              answer: ['Can', 'I', 'have', 'the', 'menu?'],
+              explanation: '"Can I have ...?" เป็นวิธีขอหรือสั่งอาหารที่สุภาพและใช้บ่อยมาก'
+            },
+            {
+              type: 'choice',
+              promptTh: 'เมื่อทานเสร็จแล้ว ต้องการเรียกเก็บเงิน ควรพูดว่าอย่างไร?',
+              audioText: 'Check, please.',
+              options: [
+                'Check, please.',
+                'Delicious, please.',
+                'Hungry, please.',
+                'Welcome, please.'
+              ],
+              correctIndex: 0,
+              explanation: '"Check, please." หรือ "Bill, please." ใช้เรียกพนักงานมาเก็บเงิน'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'u3',
+      number: 3,
+      title: 'Unit 3: ไวยากรณ์และการสนทนาคล่องแคล่ว',
+      subtitle: 'ยกระดับการสื่อสารด้วย Tense การเปรียบเทียบ และสำนวนที่ใช้จริง',
+      themeColor: 'violet',
+      lessons: [
+        {
+          id: 'u3-l1',
+          title: 'Present vs Past Tense',
+          desc: 'แยกแยะเหตุการณ์ปัจจุบันและอดีตได้อย่างแม่นยำ',
+          icon: '⏳',
+          xpReward: 75,
+          questions: [
+            {
+              type: 'choice',
+              promptTh: 'ข้อใดเป็นประโยคบอกเล่าเหตุการณ์ใน "อดีต" (Past Tense)?',
+              audioText: 'She watched a movie last night.',
+              options: [
+                'She watches a movie every day.',
+                'She watched a movie last night.',
+                'She is watching a movie now.',
+                'She will watch a movie tomorrow.'
+              ],
+              correctIndex: 1,
+              explanation: 'watched เติม -ed และมีคำว่า last night (เมื่อคืน) บ่งบอกถึงอดีตชัดเจน'
+            },
+            {
+              type: 'builder',
+              promptTh: 'เรียงประโยค: "ฉันไปทำงานเมื่อวานนี้"',
+              audioText: 'I went to work yesterday',
+              words: ['yesterday', 'went', 'work', 'I', 'to'],
+              answer: ['I', 'went', 'to', 'work', 'yesterday'],
+              explanation: 'went เป็นรูปอดีตของ go เมื่อพูดถึง yesterday จึงต้องใช้ went'
+            },
+            {
+              type: 'choice',
+              promptTh: 'รูปอดีต (V.2) ของคำว่า "eat" (กิน) คือข้อใด?',
+              audioText: 'ate',
+              options: ['eated', 'ate', 'eating', 'eats'],
+              correctIndex: 1,
+              explanation: 'eat -> ate -> eaten เป็นกริยาอปกติ (Irregular Verb) ที่เปลี่ยนรูปเมื่อเป็นอดีต'
+            }
+          ]
+        },
+        {
+          id: 'u3-l2',
+          title: 'การเปรียบเทียบ (Comparison)',
+          desc: 'การเปรียบเทียบขั้นกว่า (-er / more) และขั้นสูงสุด',
+          icon: '⚖️',
+          xpReward: 80,
+          questions: [
+            {
+              type: 'choice',
+              promptTh: 'เติมคำขั้นกว่าให้ถูกต้อง: "Bangkok is ____ than Chiang Mai." (ใหญ่กว่า)',
+              audioText: 'Bangkok is bigger than Chiang Mai.',
+              options: ['big', 'bigger', 'biggest', 'more big'],
+              correctIndex: 1,
+              explanation: 'big เป็นคำสั้น มีสระ 1 ตัวสะกด 1 ตัว เบิ้ลตัวสะกดแล้วเติม -er เป็น bigger than'
+            },
+            {
+              type: 'choice',
+              promptTh: 'ข้อใดใช้เปรียบเทียบคำว่า "expensive" (แพง) ขั้นกว่าได้ถูกต้อง?',
+              audioText: 'more expensive',
+              options: ['expensiver', 'more expensive', 'most expensive', 'expensivest'],
+              correctIndex: 1,
+              explanation: 'คำคุณศัพท์ที่มี 2 พยางค์ขึ้นไป (เช่น expensive) ใช้ "more + adj" ในขั้นกว่า'
+            },
+            {
+              type: 'builder',
+              promptTh: 'เรียงประโยค: "เขาสูงที่สุดในห้อง"',
+              audioText: 'He is the tallest in class',
+              words: ['tallest', 'in', 'He', 'the', 'is', 'class'],
+              answer: ['He', 'is', 'the', 'tallest', 'in', 'class'],
+              explanation: 'ขั้นสูงสุด (Superlative) ต้องมี "the" นำหน้าเสมอ -> the tallest'
+            }
+          ]
+        },
+        {
+          id: 'u3-l3',
+          title: 'สำนวนเด็ดเพื่อการท่องเที่ยวและทำงาน',
+          desc: 'สำนวนภาษาอังกฤษธรรมชาติที่ใช้ได้จริงกับเจ้าของภาษา',
+          icon: '✈️',
+          xpReward: 100,
+          questions: [
+            {
+              type: 'choice',
+              promptTh: 'สำนวน "Piece of cake" หมายความว่าอย่างไร?',
+              audioText: 'It is a piece of cake.',
+              options: [
+                'เรื่องง่ายมาก (หมูๆ)',
+                'เรื่องยากมาก',
+                'อยากกินขนมเค้ก',
+                'เวลาพักเบรก'
+              ],
+              correctIndex: 0,
+              explanation: '"A piece of cake!" เปรียบเปรยว่าสิ่งนั้นง่ายมากเหมือนปอกกล้วยเข้าปาก'
+            },
+            {
+              type: 'choice',
+              promptTh: 'เมื่อเพื่อนกำลังจะเข้าสอบ ควรอวยพรด้วยสำนวนใด?',
+              audioText: 'Good luck!',
+              options: ['Good luck!', 'Never mind!', 'Take your time!', 'Long time no see!'],
+              correctIndex: 0,
+              explanation: '"Good luck!" แปลว่า ขอให้โชคดี! (หรือจะใช้ "Break a leg!" ในเชิงให้กำลังใจก็ได้)'
+            },
+            {
+              type: 'builder',
+              promptTh: 'เรียงประโยคทักทายเพื่อนที่ไม่ได้เจอกันนาน: "ไม่ได้เจอกันนานเลยนะ"',
+              audioText: 'Long time no see',
+              words: ['no', 'time', 'see', 'Long'],
+              answer: ['Long', 'time', 'no', 'see'],
+              explanation: '"Long time no see!" เป็นสำนวนฮิตติดปากเวลาเจอเพื่อนหรือคนรู้จักที่ไม่ได้พบกันนาน'
+            }
+          ]
+        }
+      ]
+    }
+  ];
+
+  // Flatten lesson IDs in progression order
+  const ALL_LESSONS = UNITS.flatMap(u => u.lessons.map(l => ({ ...l, unitNumber: u.number, unitTitle: u.title })));
+  const LESSON_ORDER = ALL_LESSONS.map(l => l.id);
+
+  // Level Thresholds
+  const LEVELS = [
+    { level: 1, minXp: 0, title: 'มือใหม่หัดพูด (Beginner)' },
+    { level: 2, minXp: 100, title: 'ผู้เริ่มต้นมั่นใจ (Elementary)' },
+    { level: 3, minXp: 250, title: 'นักสื่อสารคล่องแคล่ว (Pre-Intermediate)' },
+    { level: 4, minXp: 450, title: 'ผู้เชี่ยวชาญภาษา (Intermediate)' },
+    { level: 5, minXp: 700, title: 'ปรมาจารย์ภาษาอังกฤษ (Master)' }
+  ];
+
+  // ==================== STATE MANAGEMENT ====================
+  const DEFAULT_STATE = {
+    hasCompletedPlacement: false,
+    placementScore: 0,
+    xp: 0,
+    streak: 1,
+    lastActiveDate: null,
+    completedLessons: [],
+    soundEnabled: true
+  };
+
+  let state = loadState();
+
+  // Runtime session variables
+  let placementIndex = 0;
+  let placementScore = 0;
+  let placementAnswered = false;
+
+  let activeLesson = null;
+  let lessonQuestionIndex = 0;
+  let lessonCorrectCount = 0;
+  let lessonAnswered = false;
+  let selectedChoiceIdx = null;
+  let builtWords = []; // indexes of words selected in builder
+
+  // ==================== DOM REFERENCES ====================
+  const el = {
+    headerStats: document.getElementById('header-stats'),
+    statLevel: document.getElementById('stat-level'),
+    statXp: document.getElementById('stat-xp'),
+    statStreak: document.getElementById('stat-streak'),
+    btnSound: document.getElementById('btn-sound'),
+    iconSoundOn: document.getElementById('icon-sound-on'),
+    iconSoundOff: document.getElementById('icon-sound-off'),
+    btnHelp: document.getElementById('btn-help'),
+    btnReset: document.getElementById('btn-reset'),
+
+    viewPlacement: document.getElementById('view-placement'),
+    placementIntro: document.getElementById('placement-intro'),
+    btnStartPlacement: document.getElementById('btn-start-placement'),
+    btnSkipPlacementIntro: document.getElementById('btn-skip-placement-intro'),
+    placementQuiz: document.getElementById('placement-quiz'),
+    placementDifficultyBadge: document.getElementById('placement-difficulty-badge'),
+    placementProgressText: document.getElementById('placement-progress-text'),
+    placementProgressBar: document.getElementById('placement-progress-bar'),
+    placementQuestionText: document.getElementById('placement-question-text'),
+    placementQuestionSub: document.getElementById('placement-question-sub'),
+    placementOptions: document.getElementById('placement-options'),
+    placementFeedback: document.getElementById('placement-feedback'),
+    btnSkipPlacementQuiz: document.getElementById('btn-skip-placement-quiz'),
+    btnPlacementNext: document.getElementById('btn-placement-next'),
+
+    viewPlacementResult: document.getElementById('view-placement-result'),
+    resultEmoji: document.getElementById('result-emoji'),
+    resultTitle: document.getElementById('result-title'),
+    resultDesc: document.getElementById('result-desc'),
+    resultScoreBadge: document.getElementById('result-score-badge'),
+    resultXpBadge: document.getElementById('result-xp-badge'),
+    btnGoDashboard: document.getElementById('btn-go-dashboard'),
+
+    viewDashboard: document.getElementById('view-dashboard'),
+    dashLevelBadge: document.getElementById('dash-level-badge'),
+    dashRankTitle: document.getElementById('dash-rank-title'),
+    dashXpText: document.getElementById('dash-xp-text'),
+    dashXpBar: document.getElementById('dash-xp-bar'),
+    dashNextLevelText: document.getElementById('dash-next-level-text'),
+    dashStreakCount: document.getElementById('dash-streak-count'),
+    dashCompletedCount: document.getElementById('dash-completed-count'),
+    dashCompleteBanner: document.getElementById('dash-complete-banner'),
+    lessonMapContainer: document.getElementById('lesson-map-container'),
+
+    viewLesson: document.getElementById('view-lesson'),
+    btnExitLesson: document.getElementById('btn-exit-lesson'),
+    lessonTitleHeader: document.getElementById('lesson-title-header'),
+    lessonProgressBar: document.getElementById('lesson-progress-bar'),
+    lessonProgressText: document.getElementById('lesson-progress-text'),
+    lessonQuizCard: document.getElementById('lesson-quiz-card'),
+    lessonTypeBadge: document.getElementById('lesson-type-badge'),
+    lessonPromptTh: document.getElementById('lesson-prompt-th'),
+    lessonAudioWrap: document.getElementById('lesson-audio-wrap'),
+    btnSpeakLesson: document.getElementById('btn-speak-lesson'),
+    lessonEnglishHint: document.getElementById('lesson-english-hint'),
+    lessonInteractionArea: document.getElementById('lesson-interaction-area'),
+    lessonFeedbackBox: document.getElementById('lesson-feedback-box'),
+    btnLessonCheck: document.getElementById('btn-lesson-check'),
+    btnLessonNext: document.getElementById('btn-lesson-next'),
+
+    lessonCompleteCard: document.getElementById('lesson-complete-card'),
+    completeXpEarned: document.getElementById('complete-xp-earned'),
+    completeAccuracy: document.getElementById('complete-accuracy'),
+    completeStreak: document.getElementById('complete-streak'),
+    btnBackToMap: document.getElementById('btn-back-to-map'),
+
+    modalHelp: document.getElementById('modal-help'),
+    btnCloseHelp: document.getElementById('btn-close-help'),
+    btnOkHelp: document.getElementById('btn-ok-help'),
+
+    modalReset: document.getElementById('modal-reset'),
+    btnCancelReset: document.getElementById('btn-cancel-reset'),
+    btnConfirmReset: document.getElementById('btn-confirm-reset'),
+
+    toast: document.getElementById('toast-notification'),
+    toastMessage: document.getElementById('toast-message')
+  };
+
+  // ==================== HELPERS ====================
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_STATE };
+      const parsed = JSON.parse(raw);
+      return { ...DEFAULT_STATE, ...parsed };
+    } catch {
+      return { ...DEFAULT_STATE };
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  function getTodayString() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function getYesterdayString() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function updateStreakOnActivity() {
+    const today = getTodayString();
+    const yesterday = getYesterdayString();
+
+    if (!state.lastActiveDate) {
+      state.streak = 1;
+    } else if (state.lastActiveDate === today) {
+      // Already active today
+      state.streak = Math.max(1, state.streak);
+    } else if (state.lastActiveDate === yesterday) {
+      state.streak += 1;
+    } else {
+      state.streak = 1;
+    }
+    state.lastActiveDate = today;
+  }
+
+  function getLevelInfo(xp) {
+    let current = LEVELS[0];
+    let next = LEVELS[1] || null;
+    for (let i = 0; i < LEVELS.length; i++) {
+      if (xp >= LEVELS[i].minXp) {
+        current = LEVELS[i];
+        next = LEVELS[i + 1] || null;
+      }
+    }
+    return { current, next };
+  }
+
+  function showToast(msg) {
+    el.toastMessage.textContent = msg;
+    el.toast.classList.remove('hidden');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+      el.toast.classList.add('hidden');
+    }, 2600);
+  }
+
+  // Synthesized cute sound effects (no external audio files required)
+  function playSound(type) {
+    if (!state.soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!playSound._ctx) playSound._ctx = new AudioCtx();
+      const ctx = playSound._ctx;
+      if (ctx.state === 'suspended') ctx.resume();
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'correct') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now); // C5
+        osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12); // G5
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      } else if (type === 'wrong') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.18);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      } else if (type === 'win') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.1);
+        osc.frequency.setValueAtTime(783.99, now + 0.2);
+        osc.frequency.setValueAtTime(1046.5, now + 0.3);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        osc.start(now);
+        osc.stop(now + 0.55);
+      }
+    } catch {
+      // Ignore audio errors
+    }
+  }
+
+  function speakEnglish(text) {
+    if (!('speechSynthesis' in window) || !text) {
+      showToast('เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียงอัตโนมัติ');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US';
+    utter.rate = 0.9;
+    window.speechSynthesis.speak(utter);
+  }
+
+  // ==================== NAVIGATION & HEADER ====================
+  function showView(viewId) {
+    [el.viewPlacement, el.viewPlacementResult, el.viewDashboard, el.viewLesson].forEach(v => {
+      v.classList.add('hidden');
+    });
+    document.getElementById(viewId).classList.remove('hidden');
+
+    if (viewId === 'view-dashboard' || viewId === 'view-lesson') {
+      el.headerStats.classList.remove('hidden');
+      el.headerStats.classList.add('flex');
+    } else {
+      el.headerStats.classList.add('hidden');
+      el.headerStats.classList.remove('flex');
+    }
+
+    updateHeaderStats();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateHeaderStats() {
+    const { current } = getLevelInfo(state.xp);
+    el.statLevel.textContent = current.level;
+    el.statXp.textContent = state.xp;
+    el.statStreak.textContent = state.streak;
+
+    if (state.soundEnabled) {
+      el.iconSoundOn.classList.remove('hidden');
+      el.iconSoundOff.classList.add('hidden');
+    } else {
+      el.iconSoundOn.classList.add('hidden');
+      el.iconSoundOff.classList.remove('hidden');
+    }
+  }
+
+  // ==================== PLACEMENT TEST LOGIC ====================
+  function initPlacementView() {
+    el.placementIntro.classList.remove('hidden');
+    el.placementQuiz.classList.add('hidden');
+    showView('view-placement');
+  }
+
+  function startPlacementQuiz() {
+    placementIndex = 0;
+    placementScore = 0;
+    el.placementIntro.classList.add('hidden');
+    el.placementQuiz.classList.remove('hidden');
+    renderPlacementQuestion();
+  }
+
+  function renderPlacementQuestion() {
+    placementAnswered = false;
+    const q = PLACEMENT_QUESTIONS[placementIndex];
+    const total = PLACEMENT_QUESTIONS.length;
+
+    el.placementDifficultyBadge.textContent = q.levelLabel;
+    el.placementProgressText.textContent = `ข้อที่ ${placementIndex + 1} / ${total}`;
+    el.placementProgressBar.style.width = `${((placementIndex + 1) / total) * 100}%`;
+
+    el.placementQuestionText.textContent = q.question;
+    el.placementQuestionSub.textContent = q.sub;
+    el.placementFeedback.classList.add('hidden');
+    el.btnPlacementNext.classList.add('hidden');
+
+    el.placementOptions.innerHTML = '';
+    q.options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'w-full text-left px-5 py-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/40 font-medium text-slate-800 transition flex items-center gap-3 cursor-pointer';
+      btn.innerHTML = `
+        <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+        <span>${opt}</span>
+      `;
+      btn.addEventListener('click', () => handlePlacementAnswer(idx));
+      el.placementOptions.appendChild(btn);
+    });
+  }
+
+  function handlePlacementAnswer(selectedIdx) {
+    if (placementAnswered) return;
+    placementAnswered = true;
+
+    const q = PLACEMENT_QUESTIONS[placementIndex];
+    const isCorrect = selectedIdx === q.correctIndex;
+    if (isCorrect) {
+      placementScore++;
+      playSound('correct');
+    } else {
+      playSound('wrong');
+    }
+
+    const buttons = el.placementOptions.querySelectorAll('button');
+    buttons.forEach((btn, idx) => {
+      btn.disabled = true;
+      btn.classList.remove('hover:border-emerald-400', 'hover:bg-emerald-50/40', 'cursor-pointer');
+      if (idx === q.correctIndex) {
+        btn.classList.remove('border-slate-200', 'bg-white');
+        btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900', 'font-bold');
+      } else if (idx === selectedIdx && !isCorrect) {
+        btn.classList.remove('border-slate-200', 'bg-white');
+        btn.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-800');
+      } else {
+        btn.classList.add('opacity-60');
+      }
+    });
+
+    el.placementFeedback.classList.remove('hidden');
+    if (isCorrect) {
+      el.placementFeedback.className = 'rounded-2xl p-4 mb-5 text-sm bg-emerald-50 border border-emerald-200 text-emerald-900';
+      el.placementFeedback.innerHTML = `<strong>✅ ถูกต้อง!</strong> ${q.explanation}`;
+    } else {
+      el.placementFeedback.className = 'rounded-2xl p-4 mb-5 text-sm bg-rose-50 border border-rose-200 text-rose-900';
+      el.placementFeedback.innerHTML = `<strong>❌ ยังไม่ถูกนะ</strong> — ${q.explanation}`;
+    }
+
+    el.btnPlacementNext.textContent = placementIndex < PLACEMENT_QUESTIONS.length - 1 ? 'ข้อถัดไป →' : 'ดูผลวัดระดับ →';
+    el.btnPlacementNext.classList.remove('hidden');
+  }
+
+  function finishPlacement(skipped = false) {
+    state.hasCompletedPlacement = true;
+    updateStreakOnActivity();
+
+    if (skipped) {
+      state.placementScore = 0;
+      state.completedLessons = [];
+      state.xp = 0;
+      saveState();
+      renderDashboard();
+      showToast('เริ่มเรียนจากระดับพื้นฐาน Unit 1 ได้เลย!');
+      return;
+    }
+
+    state.placementScore = placementScore;
+
+    let resultData = {
+      emoji: '🌱',
+      title: 'ระดับเริ่มต้น (Beginner)',
+      desc: 'คุณเหมาะกับการเริ่มต้นจาก Unit 1 เพื่อปูพื้นฐานคำศัพท์และประโยคสำคัญให้แน่นปึ้ก!',
+      bonusXp: 20,
+      unlockedLessons: []
+    };
+
+    if (placementScore >= 4) {
+      resultData = {
+        emoji: '🚀',
+        title: 'ยอดเยี่ยมมาก! (Intermediate Ready)',
+        desc: 'พื้นฐานภาษาอังกฤษของคุณดีมาก ระบบได้ปลดล็อก Unit 1 และ Unit 2 ให้ผ่านแล้ว พร้อมลุยต่อที่ Unit 3 ทันที!',
+        bonusXp: 250,
+        unlockedLessons: ['u1-l1', 'u1-l2', 'u1-l3', 'u2-l1', 'u2-l2', 'u2-l3']
+      };
+    } else if (placementScore >= 2) {
+      resultData = {
+        emoji: '⭐',
+        title: 'ดีมาก! (Elementary)',
+        desc: 'คุณมีพื้นฐานคำศัพท์เบื้องต้นแล้ว ระบบได้ปลดล็อก Unit 1 ให้ผ่านเรียบร้อย สามารถเริ่มเรียน Unit 2 ได้เลย!',
+        bonusXp: 100,
+        unlockedLessons: ['u1-l1', 'u1-l2', 'u1-l3']
+      };
+    }
+
+    state.completedLessons = resultData.unlockedLessons;
+    state.xp = resultData.bonusXp;
+    saveState();
+    playSound('win');
+
+    el.resultEmoji.textContent = resultData.emoji;
+    el.resultTitle.textContent = resultData.title;
+    el.resultDesc.textContent = resultData.desc;
+    el.resultScoreBadge.querySelector('.text-xl').textContent = `${placementScore} / 5`;
+    el.resultXpBadge.querySelector('.text-xl').textContent = `+${resultData.bonusXp} XP`;
+
+    showView('view-placement-result');
+  }
+
+  // ==================== DASHBOARD & LESSON MAP ====================
+  function getCurrentActiveLessonId() {
+    return LESSON_ORDER.find(id => !state.completedLessons.includes(id)) || null;
+  }
+
+  function renderDashboard() {
+    const { current, next } = getLevelInfo(state.xp);
+    el.dashLevelBadge.textContent = `Level ${current.level}`;
+    el.dashRankTitle.textContent = current.title;
+    el.dashXpText.textContent = `${state.xp} XP`;
+
+    if (next) {
+      const range = next.minXp - current.minXp;
+      const progress = state.xp - current.minXp;
+      const pct = Math.min(100, Math.max(0, Math.round((progress / range) * 100)));
+      el.dashXpBar.style.width = `${pct}%`;
+      el.dashNextLevelText.textContent = `อีก ${next.minXp - state.xp} XP เพื่อขึ้น Level ${next.level}`;
+    } else {
+      el.dashXpBar.style.width = '100%';
+      el.dashNextLevelText.textContent = 'ถึงระดับสูงสุดใน v1.0 แล้ว!';
+    }
+
+    el.dashStreakCount.textContent = state.streak;
+    el.dashCompletedCount.textContent = state.completedLessons.length;
+
+    if (state.completedLessons.length === LESSON_ORDER.length) {
+      el.dashCompleteBanner.classList.remove('hidden');
+    } else {
+      el.dashCompleteBanner.classList.add('hidden');
+    }
+
+    renderLessonMap();
+    showView('view-dashboard');
+  }
+
+  function renderLessonMap() {
+    const currentActiveId = getCurrentActiveLessonId();
+    el.lessonMapContainer.innerHTML = '';
+
+    const unitHeaders = {
+      emerald: 'from-emerald-500 to-teal-600',
+      sky: 'from-sky-500 to-blue-600',
+      violet: 'from-violet-500 to-purple-600'
+    };
+
+    UNITS.forEach(unit => {
+      const completedInUnit = unit.lessons.filter(l => state.completedLessons.includes(l.id)).length;
+
+      const unitCard = document.createElement('div');
+      unitCard.className = 'bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden';
+
+      // Unit Header
+      const header = document.createElement('div');
+      header.className = `bg-gradient-to-r ${unitHeaders[unit.themeColor]} text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2`;
+      header.innerHTML = `
+        <div>
+          <h3 class="font-extrabold text-lg sm:text-xl">${unit.title}</h3>
+          <p class="text-xs sm:text-sm text-white/90">${unit.subtitle}</p>
+        </div>
+        <div class="self-start sm:self-center bg-white/20 backdrop-blur-xs px-3 py-1 rounded-full text-xs font-bold shrink-0">
+          ผ่านแล้ว ${completedInUnit} / ${unit.lessons.length}
+        </div>
+      `;
+      unitCard.appendChild(header);
+
+      // Lessons Path Body
+      const body = document.createElement('div');
+      body.className = 'p-6 sm:p-8 flex flex-col items-center';
+
+      unit.lessons.forEach((lesson, idx) => {
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const isCurrent = lesson.id === currentActiveId;
+        const isLocked = !isCompleted && !isCurrent;
+
+        // Alternating horizontal offset for adventure map feel
+        const offsetClass = idx === 1 ? 'sm:translate-x-10' : idx === 2 ? 'sm:-translate-x-10' : '';
+
+        const row = document.createElement('div');
+        row.className = `flex flex-col items-center w-full max-w-md transition-transform ${offsetClass}`;
+
+        let nodeBtnClass = '';
+        let statusBadge = '';
+        let cardBorderClass = '';
+
+        if (isCompleted) {
+          nodeBtnClass = 'bg-gradient-to-br from-emerald-400 via-emerald-500 to-amber-400 text-white border-4 border-amber-200 lesson-node-completed cursor-pointer';
+          statusBadge = '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">✓ ผ่านแล้ว</span>';
+          cardBorderClass = 'border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50';
+        } else if (isCurrent) {
+          nodeBtnClass = 'bg-gradient-to-br from-sky-400 to-sky-600 text-white border-4 border-sky-200 lesson-node-active cursor-pointer';
+          statusBadge = '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 animate-pulse">▶ กำลังเรียน</span>';
+          cardBorderClass = 'border-sky-300 bg-sky-50/70 hover:bg-sky-50 ring-2 ring-sky-200';
+        } else {
+          nodeBtnClass = 'bg-slate-200 text-slate-400 border-4 border-slate-100 lesson-node-locked cursor-not-allowed';
+          statusBadge = '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 ล็อกอยู่</span>';
+          cardBorderClass = 'border-slate-200 bg-slate-50 opacity-75';
+        }
+
+        const nodeWrapper = document.createElement('div');
+        nodeWrapper.className = `w-full flex items-center gap-4 p-3.5 rounded-2xl border ${cardBorderClass} transition`;
+
+        const circleBtn = document.createElement('button');
+        circleBtn.type = 'button';
+        circleBtn.className = `w-16 h-16 rounded-full flex items-center justify-center text-2xl shrink-0 relative ${nodeBtnClass}`;
+        circleBtn.innerHTML = isLocked ? '🔒' : lesson.icon;
+        if (isCompleted) {
+          circleBtn.innerHTML += '<span class="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-amber-400 text-slate-900 text-xs font-extrabold flex items-center justify-center border-2 border-white shadow">★</span>';
+        }
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'flex-1 min-w-0';
+        infoDiv.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="text-xs font-bold text-slate-400">บทที่ ${unit.number}.${idx + 1}</span>
+            ${statusBadge}
+          </div>
+          <h4 class="font-bold text-slate-900 text-sm sm:text-base truncate">${lesson.title}</h4>
+          <p class="text-xs text-slate-500 line-clamp-1">${lesson.desc}</p>
+        `;
+
+        const actionDiv = document.createElement('div');
+        actionDiv.className = 'shrink-0 hidden sm:block';
+        if (isCurrent) {
+          actionDiv.innerHTML = '<span class="px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-bold shadow">เริ่มเรียน</span>';
+        } else if (isCompleted) {
+          actionDiv.innerHTML = '<span class="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-700 text-xs font-bold">ทบทวน</span>';
+        }
+
+        const handleOpen = () => {
+          if (isLocked) {
+            showToast('กรุณาเรียนบทเรียนก่อนหน้าให้ผ่านเพื่อปลดล็อกบทนี้');
+            playSound('wrong');
+            return;
+          }
+          startLesson(lesson.id);
+        };
+
+        circleBtn.addEventListener('click', handleOpen);
+        nodeWrapper.addEventListener('click', (e) => {
+          if (e.target !== circleBtn && !circleBtn.contains(e.target)) {
+            handleOpen();
+          }
+        });
+        if (!isLocked) {
+          nodeWrapper.classList.add('cursor-pointer');
+        }
+
+        nodeWrapper.appendChild(circleBtn);
+        nodeWrapper.appendChild(infoDiv);
+        nodeWrapper.appendChild(actionDiv);
+        row.appendChild(nodeWrapper);
+        body.appendChild(row);
+
+        // Connector between lessons
+        if (idx < unit.lessons.length - 1) {
+          const connector = document.createElement('div');
+          connector.className = `lesson-connector ${isCompleted ? 'lesson-connector-done' : ''}`;
+          body.appendChild(connector);
+        }
+      });
+
+      unitCard.appendChild(body);
+      el.lessonMapContainer.appendChild(unitCard);
+    });
+  }
+
+  // ==================== INTERACTIVE LESSON PLAYER ====================
+  function startLesson(lessonId) {
+    activeLesson = ALL_LESSONS.find(l => l.id === lessonId);
+    if (!activeLesson) return;
+
+    lessonQuestionIndex = 0;
+    lessonCorrectCount = 0;
+    el.lessonQuizCard.classList.remove('hidden');
+    el.lessonCompleteCard.classList.add('hidden');
+    el.lessonTitleHeader.textContent = `Unit ${activeLesson.unitNumber}: ${activeLesson.title}`;
+
+    showView('view-lesson');
+    renderLessonQuestion();
+  }
+
+  function renderLessonQuestion() {
+    lessonAnswered = false;
+    selectedChoiceIdx = null;
+    builtWords = [];
+
+    const q = activeLesson.questions[lessonQuestionIndex];
+    const total = activeLesson.questions.length;
+
+    el.lessonProgressText.textContent = `${lessonQuestionIndex + 1} / ${total}`;
+    el.lessonProgressBar.style.width = `${((lessonQuestionIndex + 1) / total) * 100}%`;
+    el.lessonPromptTh.textContent = q.promptTh;
+
+    // Audio helper
+    if (q.audioText) {
+      el.lessonAudioWrap.classList.remove('hidden');
+      el.lessonAudioWrap.classList.add('flex');
+      el.lessonEnglishHint.textContent = q.type === 'choice' ? q.audioText : 'กดฟังตัวอย่างการออกเสียง';
+      el.btnSpeakLesson.onclick = () => speakEnglish(q.audioText);
+    } else {
+      el.lessonAudioWrap.classList.add('hidden');
+    }
+
+    el.lessonFeedbackBox.classList.add('hidden');
+    el.btnLessonNext.classList.add('hidden');
+    el.btnLessonCheck.classList.remove('hidden');
+    el.btnLessonCheck.disabled = true;
+    el.btnLessonCheck.classList.add('opacity-50');
+
+    el.lessonInteractionArea.innerHTML = '';
+
+    if (q.type === 'choice') {
+      el.lessonTypeBadge.textContent = 'เลือกคำตอบที่ถูกต้อง';
+      renderChoiceInteraction(q);
+    } else if (q.type === 'builder') {
+      el.lessonTypeBadge.textContent = 'แตะเรียงคำให้เป็นประโยค';
+      renderBuilderInteraction(q);
+    }
+  }
+
+  function renderChoiceInteraction(q) {
+    const list = document.createElement('div');
+    list.className = 'space-y-3';
+
+    q.options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choice-btn w-full text-left px-5 py-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-sky-400 font-medium text-slate-800 transition flex items-center gap-3 cursor-pointer';
+      btn.innerHTML = `
+        <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+        <span>${opt}</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (lessonAnswered) return;
+        selectedChoiceIdx = idx;
+        list.querySelectorAll('.choice-btn').forEach((b, bIdx) => {
+          if (bIdx === idx) {
+            b.classList.remove('border-slate-200', 'bg-white');
+            b.classList.add('border-sky-500', 'bg-sky-50', 'text-sky-900', 'font-bold');
+          } else {
+            b.classList.add('border-slate-200', 'bg-white');
+            b.classList.remove('border-sky-500', 'bg-sky-50', 'text-sky-900', 'font-bold');
+          }
+        });
+        el.btnLessonCheck.disabled = false;
+        el.btnLessonCheck.classList.remove('opacity-50');
+      });
+      list.appendChild(btn);
+    });
+
+    el.lessonInteractionArea.appendChild(list);
+  }
+
+  function renderBuilderInteraction(q) {
+    const answerZone = document.createElement('div');
+    answerZone.id = 'builder-answer-zone';
+    answerZone.className = 'min-h-[64px] p-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-wrap items-center gap-2 mb-5';
+
+    const poolZone = document.createElement('div');
+    poolZone.id = 'builder-pool-zone';
+    poolZone.className = 'flex flex-wrap items-center justify-center gap-2.5';
+
+    el.lessonInteractionArea.appendChild(answerZone);
+    el.lessonInteractionArea.appendChild(poolZone);
+
+    function refreshBuilder() {
+      answerZone.innerHTML = '';
+      poolZone.innerHTML = '';
+
+      if (builtWords.length === 0) {
+        answerZone.innerHTML = '<span class="text-xs text-slate-400 mx-auto">แตะคำศัพท์ด้านล่างเพื่อนำมาเรียงที่นี่</span>';
+      } else {
+        builtWords.forEach((wordIdx, pos) => {
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'word-tile px-4 py-2 rounded-xl bg-sky-50 border-2 border-sky-300 text-sky-900 font-bold text-sm cursor-pointer';
+          tile.textContent = q.words[wordIdx];
+          tile.addEventListener('click', () => {
+            if (lessonAnswered) return;
+            builtWords.splice(pos, 1);
+            refreshBuilder();
+          });
+          answerZone.appendChild(tile);
+        });
+      }
+
+      q.words.forEach((word, wordIdx) => {
+        const isUsed = builtWords.includes(wordIdx);
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.textContent = word;
+        if (isUsed) {
+          tile.className = 'px-4 py-2 rounded-xl bg-slate-100 border-2 border-slate-200 text-transparent select-none font-bold text-sm';
+          tile.disabled = true;
+        } else {
+          tile.className = 'word-tile px-4 py-2 rounded-xl bg-white border-2 border-slate-200 hover:border-sky-400 text-slate-800 font-bold text-sm cursor-pointer';
+          tile.addEventListener('click', () => {
+            if (lessonAnswered) return;
+            builtWords.push(wordIdx);
+            refreshBuilder();
+          });
+        }
+        poolZone.appendChild(tile);
+      });
+
+      const ready = builtWords.length === q.words.length;
+      el.btnLessonCheck.disabled = !ready;
+      el.btnLessonCheck.classList.toggle('opacity-50', !ready);
+    }
+
+    refreshBuilder();
+  }
+
+  function checkLessonAnswer() {
+    if (lessonAnswered) return;
+    const q = activeLesson.questions[lessonQuestionIndex];
+    let isCorrect = false;
+    let correctDisplay = '';
+
+    if (q.type === 'choice') {
+      if (selectedChoiceIdx === null) return;
+      isCorrect = selectedChoiceIdx === q.correctIndex;
+      correctDisplay = q.options[q.correctIndex];
+    } else if (q.type === 'builder') {
+      const userSentence = builtWords.map(idx => q.words[idx]).join(' ');
+      const targetSentence = q.answer.join(' ');
+      isCorrect = userSentence === targetSentence;
+      correctDisplay = targetSentence;
+    }
+
+    lessonAnswered = true;
+    el.btnLessonCheck.classList.add('hidden');
+    el.btnLessonNext.textContent = lessonQuestionIndex < activeLesson.questions.length - 1 ? 'ข้อถัดไป →' : 'สรุปผลบทเรียน →';
+    el.btnLessonNext.classList.remove('hidden');
+
+    if (isCorrect) {
+      lessonCorrectCount++;
+      playSound('correct');
+      el.lessonFeedbackBox.className = 'rounded-2xl p-4 mb-5 text-sm bg-emerald-50 border border-emerald-200 text-emerald-900';
+      el.lessonFeedbackBox.innerHTML = `<strong>✅ เก่งมาก!</strong> ${q.explanation}`;
+    } else {
+      playSound('wrong');
+      el.lessonFeedbackBox.className = 'rounded-2xl p-4 mb-5 text-sm bg-rose-50 border border-rose-200 text-rose-900';
+      el.lessonFeedbackBox.innerHTML = `<strong>❌ คำตอบที่ถูกคือ:</strong> "${correctDisplay}"<br><span class="text-xs opacity-90">${q.explanation}</span>`;
+    }
+    el.lessonFeedbackBox.classList.remove('hidden');
+  }
+
+  function completeLesson() {
+    const alreadyCompleted = state.completedLessons.includes(activeLesson.id);
+    const earnedXp = alreadyCompleted ? 15 : activeLesson.xpReward;
+
+    if (!alreadyCompleted) {
+      state.completedLessons.push(activeLesson.id);
+    }
+    state.xp += earnedXp;
+    updateStreakOnActivity();
+    saveState();
+    updateHeaderStats();
+    playSound('win');
+
+    const accuracy = Math.round((lessonCorrectCount / activeLesson.questions.length) * 100);
+    el.completeXpEarned.textContent = `+${earnedXp}`;
+    el.completeAccuracy.textContent = `${accuracy}%`;
+    el.completeStreak.textContent = `🔥 ${state.streak}`;
+
+    el.lessonQuizCard.classList.add('hidden');
+    el.lessonCompleteCard.classList.remove('hidden');
+  }
+
+  // ==================== EVENT LISTENERS ====================
+  el.btnStartPlacement.addEventListener('click', startPlacementQuiz);
+  el.btnSkipPlacementIntro.addEventListener('click', () => finishPlacement(true));
+  el.btnSkipPlacementQuiz.addEventListener('click', () => finishPlacement(true));
+
+  el.btnPlacementNext.addEventListener('click', () => {
+    if (placementIndex < PLACEMENT_QUESTIONS.length - 1) {
+      placementIndex++;
+      renderPlacementQuestion();
+    } else {
+      finishPlacement(false);
+    }
+  });
+
+  el.btnGoDashboard.addEventListener('click', renderDashboard);
+
+  el.btnExitLesson.addEventListener('click', renderDashboard);
+  el.btnLessonCheck.addEventListener('click', checkLessonAnswer);
+  el.btnLessonNext.addEventListener('click', () => {
+    if (lessonQuestionIndex < activeLesson.questions.length - 1) {
+      lessonQuestionIndex++;
+      renderLessonQuestion();
+    } else {
+      completeLesson();
+    }
+  });
+  el.btnBackToMap.addEventListener('click', renderDashboard);
+
+  // Sound toggle
+  el.btnSound.addEventListener('click', () => {
+    state.soundEnabled = !state.soundEnabled;
+    saveState();
+    updateHeaderStats();
+    showToast(state.soundEnabled ? 'เปิดเสียงเอฟเฟกต์แล้ว' : 'ปิดเสียงเอฟเฟกต์แล้ว');
+  });
+
+  // Help Modal
+  el.btnHelp.addEventListener('click', () => el.modalHelp.classList.remove('hidden'));
+  el.btnCloseHelp.addEventListener('click', () => el.modalHelp.classList.add('hidden'));
+  el.btnOkHelp.addEventListener('click', () => el.modalHelp.classList.add('hidden'));
+  el.modalHelp.addEventListener('click', (e) => {
+    if (e.target === el.modalHelp) el.modalHelp.classList.add('hidden');
+  });
+
+  // Reset Modal
+  el.btnReset.addEventListener('click', () => el.modalReset.classList.remove('hidden'));
+  el.btnCancelReset.addEventListener('click', () => el.modalReset.classList.add('hidden'));
+  el.modalReset.addEventListener('click', (e) => {
+    if (e.target === el.modalReset) el.modalReset.classList.add('hidden');
+  });
+  el.btnConfirmReset.addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    state = { ...DEFAULT_STATE };
+    el.modalReset.classList.add('hidden');
+    showToast('รีเซ็ตข้อมูลทั้งหมดเรียบร้อยแล้ว');
+    initPlacementView();
+  });
+
+  // ==================== APP INITIALIZATION ====================
+  function init() {
+    updateHeaderStats();
+    if (state.hasCompletedPlacement) {
+      renderDashboard();
+    } else {
+      initPlacementView();
+    }
+  }
+
+  init();
+})();
