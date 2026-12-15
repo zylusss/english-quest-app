@@ -1,126 +1,58 @@
-/* Custom Animations & Gamified Tactile Styles */
-
 @keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
 }
-
-.float-slow {
-  animation: floatSlow 3s ease-in-out infinite;
-}
+.float-slow { animation: floatSlow 3s ease-in-out infinite; }
 
 @keyframes flamePulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.15);
-  }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
 }
+.streak-flame { display: inline-block; animation: flamePulse 1.8s ease-in-out infinite; }
 
-.streak-flame {
-  display: inline-block;
-  animation: flamePulse 1.8s ease-in-out infinite;
-}
-
-/* Active Lesson Pulsing Ring ("กำลังเรียน - กระพริบ") */
 @keyframes activeNodePulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.65), 0 6px 0 0 #0284c7;
-  }
-  70% {
-    box-shadow: 0 0 0 14px rgba(14, 165, 233, 0), 0 6px 0 0 #0284c7;
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(14, 165, 233, 0), 0 6px 0 0 #0284c7;
-  }
+  0% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.65), 0 6px 0 0 #0284c7; }
+  70% { box-shadow: 0 0 0 14px rgba(14, 165, 233, 0), 0 6px 0 0 #0284c7; }
+  100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0), 0 6px 0 0 #0284c7; }
 }
+.lesson-node-active { animation: activeNodePulse 1.8s infinite; }
+.lesson-node-active:active { transform: translateY(4px); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0), 0 2px 0 0 #0284c7; }
 
-.lesson-node-active {
-  animation: activeNodePulse 1.8s infinite;
-}
+.lesson-node-completed { box-shadow: 0 5px 0 0 #b45309; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.lesson-node-completed:hover { transform: translateY(-2px); }
+.lesson-node-completed:active { transform: translateY(3px); box-shadow: 0 2px 0 0 #b45309; }
 
-.lesson-node-active:active {
-  transform: translateY(4px);
-  box-shadow: 0 0 0 0 rgba(14, 165, 233, 0), 0 2px 0 0 #0284c7;
-}
+.lesson-node-locked { box-shadow: 0 5px 0 0 #cbd5e1; }
 
-/* Completed Lesson Node (Green + Gold) */
-.lesson-node-completed {
-  box-shadow: 0 5px 0 0 #b45309;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
+.btn-3d-emerald { box-shadow: 0 4px 0 0 #059669; }
+.btn-3d-emerald:active { transform: translateY(3px); box-shadow: 0 1px 0 0 #059669; }
 
-.lesson-node-completed:hover {
-  transform: translateY(-2px);
-}
+.btn-3d-sky { box-shadow: 0 4px 0 0 #0284c7; }
+.btn-3d-sky:active { transform: translateY(3px); box-shadow: 0 1px 0 0 #0284c7; }
 
-.lesson-node-completed:active {
-  transform: translateY(3px);
-  box-shadow: 0 2px 0 0 #b45309;
-}
-
-/* Locked Lesson Node (Grey) */
-.lesson-node-locked {
-  box-shadow: 0 5px 0 0 #cbd5e1;
-}
-
-/* 3D Gamified Buttons */
-.btn-3d-emerald {
-  box-shadow: 0 4px 0 0 #059669;
-}
-.btn-3d-emerald:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #059669;
-}
-
-.btn-3d-sky {
-  box-shadow: 0 4px 0 0 #0284c7;
-}
-.btn-3d-sky:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #0284c7;
-}
-
-/* Modal Pop-in */
 @keyframes modalPop {
-  0% {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+  0% { opacity: 0; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1); }
 }
+.modal-pop { animation: modalPop 0.2s ease-out forwards; }
 
-.modal-pop {
-  animation: modalPop 0.2s ease-out forwards;
+@keyframes feedbackPop {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
+.feedback-pop { animation: feedbackPop 0.22s ease-out forwards; }
 
-/* Word Builder Tile */
-.word-tile {
-  box-shadow: 0 3px 0 0 #cbd5e1;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+@keyframes soundwave {
+  0%, 100% { height: 5px; }
+  50% { height: 18px; }
 }
-.word-tile:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 0 #cbd5e1;
-}
+.soundwave-bar { display: inline-block; width: 4px; height: 6px; border-radius: 9999px; background-color: #0284c7; animation: soundwave 0.7s ease-in-out infinite; }
+.soundwave-bar:nth-child(2) { animation-delay: 0.15s; }
+.soundwave-bar:nth-child(3) { animation-delay: 0.3s; }
+.soundwave-bar:nth-child(4) { animation-delay: 0.45s; }
 
-/* Vertical dashed connector line between lessons */
-.lesson-connector {
-  width: 4px;
-  height: 28px;
-  background-image: linear-gradient(to bottom, #cbd5e1 55%, transparent 45%);
-  background-size: 4px 10px;
-  margin: 0 auto;
-}
+.word-tile { box-shadow: 0 3px 0 0 #cbd5e1; transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease; }
+.word-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 0 #cbd5e1; }
 
-.lesson-connector-done {
-  background-image: linear-gradient(to bottom, #10b981 55%, transparent 45%);
-}
+.lesson-connector { width: 4px; height: 28px; background-image: linear-gradient(to bottom, #cbd5e1 55%, transparent 45%); background-size: 4px 10px; margin: 0 auto; }
+.lesson-connector-done { background-image: linear-gradient(to bottom, #10b981 55%, transparent 45%); }
